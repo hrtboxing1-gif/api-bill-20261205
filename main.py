@@ -41,12 +41,28 @@ def verify_written(path: str, expected: str) -> None:
     assert len(written.split()) <= 20, "written file over 20 words"
 
 
+def verify_repo_entry(expected: str) -> None:
+    """Second genuine verification: the repo's own entry.txt must agree
+    with the line this program writes (ignoring a trailing newline)."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    repo_entry = os.path.join(here, "entry.txt")
+    with open(repo_entry, "r", encoding="utf-8") as f:
+        shipped = f.read()
+    assert shipped.strip() == expected.strip(), (
+        f"repo entry.txt disagrees with the line: {shipped!r} != {expected!r}"
+    )
+    # The shipped file must itself pass the gate too (newline aside).
+    assert 1 <= len(shipped.strip()) <= 140
+    assert len(shipped.strip().split()) <= 20
+
+
 def main() -> int:
     self_check(LINE)
     os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
     with open(OUTPUT_PATH, "w", encoding="utf-8", newline="\n") as f:
         f.write(LINE)
     verify_written(OUTPUT_PATH, LINE)
+    verify_repo_entry(LINE)
     print(LINE)
     print(f"wrote {len(LINE)} chars / {len(LINE.split())} words to {OUTPUT_PATH}")
     return 0
